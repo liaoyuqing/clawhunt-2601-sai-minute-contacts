@@ -18,7 +18,7 @@
 
 ```powershell
 # 在仓库根目录执行；将依赖缓存指向本机共享池可避免重复下载
-$env:UV_CACHE_DIR = "E:\AI接单\.cache\deps\uv-cache"
+$env:UV_CACHE_DIR = Join-Path $env:LOCALAPPDATA 'uv-cache'
 uv sync --dev
 ```
 
