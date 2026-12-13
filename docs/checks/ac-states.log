@@ -1,0 +1,33 @@
+AC	状态项	期望值	实测值	证据文件
+AC1	姓名+职务命中（p1 张建国 / 采购总监）	matched，matched_rule=name_title，候选 1 人	matched / name_title / 1 候选（张建国，示例企业甲）	tests/test_match_status.py::test_name_and_title_unique_returns_matched；docs/evidence/pytest.log
+AC1	职务唯一命中（p6 周涛 / 招商经理）	matched，matched_rule=title_unique	matched / title_unique / 1 候选（刘洋）	tests/test_match_status.py；docs/evidence/pytest.log
+AC1	同职务多候选（p2 赵磊 / 采购总监）	ambiguous，候选数为 2 且各带职务与企业	ambiguous / title_unique / 2 候选：张建国·采购总监·示例企业甲；李海燕·采购总监·示例企业乙	tests/test_match_status.py::test_two_contacts_sharing_title_return_ambiguous_with_all_candidates
+AC1	别名命中（p3 王芳，别名 王经理）	matched，matched_rule=alias	matched / alias / 1 候选（王芳）	tests/test_match_status.py
+AC1	无候选（p4 陈静 / 财务经理）	not_found，候选为空	not_found / 0 候选	tests/test_match_status.py
+AC1	规则短路（p5 张建国 + 别名王经理）	按姓名+职务先命中，不再落到别名规则	matched / name_title / 候选仅张建国，王芳未出现	tests/test_match_status.py::test_rule_priority_short_circuits_alias_match
+AC1	候选范围（软删/跨 org）	软删联系人与其他 org 联系人均不进入候选	候选集合不含 C_ZHANG_DELETED 与 C_ZHANG_OTHER	tests/test_match_status.py::test_soft_deleted_and_foreign_org_contacts_never_become_candidates
+AC1	跨 visit 的 task_id	404	404	tests/test_match_status.py；tests/test_bindings.py::test_every_endpoint_rejects_a_task_from_another_visit
+AC1	未知 person_ref	422，标识 unknown_person_ref	422 + unknown_person_ref	tests/test_match_status.py
+AC1	缺少 X-Org-Id	401	401	tests/test_match_status.py
+AC2	新建联系人字段来源	请求体只接受 name/title/phone，AI 字段与缺字段均 422	仅 3 个手填字段进入 CRM；ai_summary/suggested_title 422；缺 phone 422	tests/test_no_ai_fields.py；docs/evidence/pytest.log
+AC2	AI 输出不得兜底	CRM 收到的姓名/职务/电话等于业务员输入	CRM payload 与输入逐字段相等，无 王总/13800138000 等模型样例值	tests/test_no_ai_fields.py::test_no_ai_values_reach_crm
+AC2	新建前查重	先 check_duplicate，疑似重复 409 并带 possible_duplicates	409 + possible_duplicate_contact + possible_duplicates；confirm_duplicate=true 后 201	tests/test_no_ai_fields.py
+AC2	新建成功	201，返回 contact_id，本地镜像联系人	201 + contact_id + created_from_manual_input=true	tests/test_no_ai_fields.py
+AC3	确认写入新版本	版本号 +1，内容复制，contact_bindings 记录 person_ref→contact_id	v1 保留，v2 追加，content 与 v1 相同，bindings 写入成功	tests/test_bindings.py::test_confirmation_writes_a_new_version_and_leaves_the_old_one_intact
+AC3	同 person_ref 重复确认	覆盖而非追加	v3 中该 person_ref 只有 1 个键值	tests/test_bindings.py::test_repeated_confirmation_overwrites_instead_of_appending
+AC3	非法绑定	未知 person_ref / 其他 org 联系人 422 且不产生新版本	422 unknown_person_ref / invalid_contact_binding，版本数不变	tests/test_bindings.py
+AC3	未绑定决策人跳过	回写前跳过，unbound_person_refs 列出，且跳过者不产生 CRM 调用	applied=[p1]，role=采购总监，unbound=[p2,p3,p4,p5,p6]，CRM 调用 1 次	tests/test_unbound_skip.py
+AC3	全部未绑定	200，written=false，说明未写入，CRM 调用 0 次	200 / written=false / 消息含「未写入」/ CRM 调用 0	tests/test_unbound_skip.py::test_all_unbound_returns_200_and_writes_nothing
+AC3	复核预览一致	review 的 unbound 列表与 write-back 一致	两处 unbound_person_refs 相同	tests/test_unbound_skip.py
+AC4	matched 路径零模型调用	FakeLLM.calls == 0	0	tests/test_zero_llm.py::test_matched_path_makes_zero_model_calls
+AC4	ambiguous 路径零模型调用	FakeLLM.calls == 0	0	tests/test_zero_llm.py
+AC4	not_found 路径零模型调用	FakeLLM.calls == 0	0	tests/test_zero_llm.py
+AC4	静态依赖链扫描	match.py 及 sai.* 依赖链不 import 任何模型客户端	未发现 openai/anthropic/langchain/litellm/ollama 等，也未 import sai.llm	tests/test_zero_llm.py::test_match_module_chain_imports_no_model_client
+AC4	匹配模块源码扫描	match.py 源码不含模型客户端引用	未命中	tests/test_zero_llm.py
+环境	Alembic 迁移	从空 schema 升到 head	upgrade head 退出码 0，current 输出 0001 (head)，downgrade/再 upgrade 退出码 0	docs/evidence/alembic.log
+环境	数据库版本	PostgreSQL 16 + pgvector	16.16 + 0.8.7（pg16-check 直连自检通过）	pg16-check 输出见交付记录；库内版本查询见 docs/evidence/alembic.log 运行环境
+环境	全量测试	pytest 全绿	30 passed, 1 warning in 445.08s，退出码 0	docs/evidence/pytest.log
+环境	干净副本复跑	仅用仓库文件（无 .venv/缓存）复跑仍全绿	30 passed, 1 warning in 422.39s，退出码 0	docs/evidence/pytest-clean-copy.log
+环境	健康检查	GET /healthz 返回 200	200 + {"status":"ok"}，共 8 条路由	docs/evidence/healthz.log
+环境	测试隔离	只操作自己的 schema，跑完清理	仅使用 sai_2601，会话结束 DROP SCHEMA，未触碰其他对象	tests/conftest.py
+环境	敏感信息	仓库与日志不含口令/连接串	口令仅存于交付机 E:\AI接单\.cache\pg2601-url.txt，不在仓库内；日志无口令	本文件与仓库扫描

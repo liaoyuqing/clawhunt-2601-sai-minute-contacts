@@ -1,0 +1,24 @@
+# dependencies
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# local secrets and scratch
+.env
+pg-url.local
+*.local.env
+docs/evidence/raw/
+docs/evidence/diag.log
+docs/evidence/probe.log
+docs/evidence/pytest-first-run.log
+
+# delivery-agent working files, never published
+REQUIREMENT.md
+session-id.txt
+REVIEW.md
+assets*.json
+docs/evidence/raw/
+docs/evidence/*.tmp
